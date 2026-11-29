@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Actif Flow</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5A4E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Actif Flow">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#E8EEEB; --surface:#FFFFFF; --surface-2:#F2F6F4; --ink:#14302A; --muted:#5A6E68; --line:#D3DFDA;
+  --pine:#1F5A4E; --pine-ink:#FFFFFF; --pine-soft:#DCEBE5; --amber:#E3A12A; --amber-soft:#FAEED3; --amber-ink:#3D2A05;
+  --danger:#A9473A; --shade:rgba(8,22,18,.62);
+  --font-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --font-body:"Figtree","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F1614; --surface:#18211F; --surface-2:#1F2A27; --ink:#E3ECE8; --muted:#94A6A0; --line:#2C3A36;
+  --pine:#5FB39E; --pine-ink:#0C1F1A; --pine-soft:#1F3A33; --amber:#F0B547; --amber-soft:#3A2E14; --amber-ink:#2A1C02; --danger:#E08374; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0F1614; --surface:#18211F; --surface-2:#1F2A27; --ink:#E3ECE8; --muted:#94A6A0; --line:#2C3A36;
+  --pine:#5FB39E; --pine-ink:#0C1F1A; --pine-soft:#1F3A33; --amber:#F0B547; --amber-soft:#3A2E14; --amber-ink:#2A1C02; --danger:#E08374; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+
+/* Indeling */
+#app{height:100%;display:flex}
+.side{width:230px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+.mark{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:19px;padding:0 8px 18px}
+.mark span{width:30px;height:30px;border-radius:9px;background:var(--pine);color:var(--pine-ink);display:grid;place-items:center}
+.navbtn{display:flex;align-items:center;gap:10px;border:0;background:none;padding:10px 12px;border-radius:10px;font-weight:600;color:var(--muted);text-align:left}
+.navbtn[aria-current="page"]{background:var(--pine-soft);color:var(--ink)}
+.navbtn:hover{background:var(--surface-2)}
+.navbtn[aria-current="page"]:hover{background:var(--pine-soft)}
+.side .foot{margin-top:auto;font-size:12px;color:var(--muted);padding:8px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.content{flex:1;min-height:0;overflow-y:auto;padding:32px 40px 40px}
+.inner{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.tabs{display:none}
+.movebtn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:13px 12px;margin:0 0 14px;background:var(--amber);color:var(--amber-ink);font-weight:700}
+@media (max-width:759px){
+  .side{display:none}
+  .content{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 20px}
+  .inner{gap:12px}
+  .tabs{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;background:var(--surface);border-top:1px solid var(--line);padding:6px 10px max(12px,env(safe-area-inset-bottom,0px))}
+  .tabs .navbtn{flex-direction:column;gap:3px;font-size:11.5px;padding:8px 4px;text-align:center;align-items:center}
+  .tabs .movebtn{flex-direction:column;gap:2px;margin:-24px 6px 0;border-radius:20px;padding:12px 4px 9px;font-size:12px}
+}
+
+/* Bouwstenen */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--pine);color:var(--pine-ink)}
+.btn.amber{background:var(--amber);color:var(--amber-ink)}
+.btn.ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn,.chip,.navbtn,.movebtn,.step-btn,.icobtn{transition:transform .12s ease,background-color .2s,color .2s}
+.btn:active,.chip:active,.navbtn:active,.movebtn:active,.step-btn:active,.icobtn:active{transform:scale(.95)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 15px;font-weight:600;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.field select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.icobtn{width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink);flex:none}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line)}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.status.on i{background:#2E9E6B}.status.off i{background:var(--danger)}
+.install{background:var(--amber-soft);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.install ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.toggle:last-child{border-bottom:0}
+.toggle strong{display:block;font-size:14.5px}
+.toggle span{font-size:13px;color:var(--muted)}
+.sw{flex:none;width:46px;height:28px;border-radius:99px;border:0;background:var(--line);position:relative;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .2s}
+.sw[aria-checked="true"]{background:var(--pine)}
+.sw[aria-checked="true"]::after{transform:translateX(18px)}
+
+/* Vandaag */
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.top h2{font-size:28px}
+@media (max-width:759px){.top h2{font-size:24px}}
+.top p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.next{background:var(--pine);color:var(--pine-ink);border:0;position:relative}
+.next .eyebrow{color:inherit;opacity:.78}
+.next-top{display:flex;gap:16px;align-items:center;justify-content:space-between}
+.next-top>div:first-child{min-width:0}
+.bigtime{font-family:var(--font-display);font-size:46px;font-weight:700;line-height:1.05;margin-top:4px;font-variant-numeric:tabular-nums}
+.next .why{margin:4px 0 0;opacity:.88;font-size:14px}
+.sit{width:92px;height:92px;flex:none;position:relative}
+.sit svg{width:100%;height:100%;transform:rotate(-90deg)}
+.sit circle{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.sit b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-family:var(--font-display);font-size:24px;line-height:1}
+.sit b small{display:block;font-family:var(--font-body);font-size:10.5px;font-weight:600;opacity:.85;margin-top:2px}
+.ctrl{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,255,255,.12);border-radius:12px;padding:9px 10px 9px 14px;margin-top:14px;font-weight:600;font-size:14px}
+.ctrl button{border:0;background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:700;font-size:13.5px}
+.next .row{margin-top:12px}
+.next .row .btn{flex:1}
+.next .btn.soft{background:rgba(255,255,255,.14);color:var(--pine-ink);border:1px solid rgba(255,255,255,.25)}
+.paused{background:var(--amber-soft);color:var(--ink)}
+.paused .ctrl{background:var(--surface)}
+.exlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.exitem{display:flex;align-items:center;gap:12px;border:0;background:var(--surface-2);border-radius:14px;padding:8px 12px 8px 8px;text-align:left;width:100%}
+.exitem .thumb{width:48px;height:48px;border-radius:12px;background:var(--pine-soft);display:grid;place-items:center;flex:none}
+.exitem .thumb svg{width:34px;height:40px}
+.exitem div{min-width:0;flex:1}
+.exitem strong{display:block}
+.exitem span{font-size:13px;color:var(--muted)}
+.tag{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--amber-soft);color:var(--amber-ink);white-space:nowrap}
+.tag.g{background:var(--pine-soft);color:var(--pine)}
+.today{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.num b{display:block;font-family:var(--font-display);font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}
+.num span{font-size:12.5px;color:var(--muted)}
+.week{display:flex;align-items:flex-end;gap:8px;height:72px;margin-top:14px}
+.week .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.week .col i{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--pine);min-height:3px}
+.week .col.off i{background:var(--line)}
+.week .col.now i{background:var(--amber)}
+.week .col span{font-size:11.5px;color:var(--muted)}
+
+/* Sheet en overlays */
+.shade{position:fixed;inset:0;z-index:40;background:var(--shade);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}}
+.sheet{width:min(520px,100%);max-height:92%;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 18px max(18px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;animation:up .32s cubic-bezier(.2,.9,.2,1)}
+@media (min-width:760px){.shade{align-items:center}.sheet{border-radius:24px;padding-bottom:20px}}
+@keyframes up{from{transform:translateY(40px);opacity:.3}}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 4px}
+.sheet h3{font-size:24px}
+.stepper{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.step-btn{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:24px;font-weight:600;display:grid;place-items:center}
+.step-btn.plus{background:var(--pine);color:var(--pine-ink);border-color:var(--pine)}
+.stepper .val{text-align:center}
+.stepper .val b{display:block;font-family:var(--font-display);font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.stepper .val span{font-size:13px;color:var(--muted)}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.seg3 .chip{text-align:center;border-radius:12px;padding:11px 6px}
+.linkbtn{border:0;background:none;color:var(--muted);font-size:13.5px;text-decoration:underline;padding:4px}
+
+/* Herinnering in de app */
+.rem{position:fixed;z-index:35;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));width:min(420px,calc(100% - 20px));background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 18px 40px -12px rgba(10,30,25,.4);animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-30px)}}
+.rem .who{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-weight:600}
+.rem .who span{width:20px;height:20px;border-radius:6px;background:var(--pine);color:var(--pine-ink);display:grid;place-items:center}
+.rem h4{margin:10px 0 4px;font-family:var(--font-display);font-size:18px}
+.rem p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.rem .row .btn{flex:1;padding:10px}
+.toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;max-width:90%;text-align:center;animation:fade .25s}
+@media (min-width:760px){.toast{bottom:28px}}
+
+/* Rondleiding */
+.tour{position:fixed;inset:0;z-index:50}
+.tour .hole{position:absolute;border-radius:20px;box-shadow:0 0 0 3px var(--amber),0 0 0 9999px var(--shade);transition:all .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.tour .tip{position:absolute;left:16px;right:16px;max-width:420px;margin:0 auto;background:#14302A;color:#fff;border-radius:16px;padding:16px;box-shadow:0 18px 40px -10px rgba(0,0,0,.5);transition:top .35s cubic-bezier(.2,.8,.2,1)}
+.tour .tip h4{margin:0 0 4px;font-family:var(--font-display);font-size:18px}
+.tour .tip p{margin:0;font-size:14px;opacity:.9}
+.tour .tip .row{margin-top:14px;justify-content:space-between}
+.tour .tip .dots{display:flex;gap:5px}
+.tour .tip .dots i{width:7px;height:7px;border-radius:9px;background:rgba(255,255,255,.3)}
+.tour .tip .dots i.on{background:var(--amber);width:20px}
+.tour .tip .btn{padding:9px 14px}
+.tour .tip .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
+
+/* Instellen */
+.onb{height:100%;overflow-y:auto;display:flex;flex-direction:column;padding:calc(28px + env(safe-area-inset-top,0px)) 22px max(24px,env(safe-area-inset-bottom,0px));gap:18px;max-width:600px;margin:0 auto;width:100%}
+@media (min-width:760px){.onb{padding-top:56px}}
+.dots4{display:flex;gap:6px}
+.dots4 i{height:6px;flex:1;border-radius:9px;background:var(--line)}
+.dots4 i.on{background:var(--pine)}
+.onb h2{font-size:28px}
+.onb .lead{color:var(--muted);margin:0}
+.onb .spacer{flex:1}
+.hero{border-radius:20px;background:var(--pine-soft);padding:20px;display:flex;flex-direction:column;gap:10px}
+.promise{display:flex;gap:10px;align-items:flex-start;font-size:14.5px}
+.promise b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--pine);color:var(--pine-ink);display:grid;place-items:center;font-size:12px}
+.bell{width:64px;height:64px;border-radius:20px;background:var(--pine-soft);color:var(--pine);display:grid;place-items:center}
+
+/* Oefening */
+.ex{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:calc(24px + env(safe-area-inset-top,0px)) 24px max(24px,env(safe-area-inset-bottom,0px));background:var(--pine-soft);overflow-y:auto}
+.ex .area{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pine)}
+.ex h2{font-size:32px}
+.ex p{max-width:440px;margin:0}
+.ring{width:150px;height:150px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .prog{transition:stroke-dashoffset 1s linear}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-display);font-size:42px;font-variant-numeric:tabular-nums}
+.exdots{display:flex;gap:6px}
+.exdots i{width:26px;height:6px;border-radius:9px;background:var(--line)}
+.exdots i.on{background:var(--pine)}
+.mini{font-size:13px;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:7px 12px;font-weight:600}
+.done{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:28px 22px;overflow-y:auto;position:relative}
+.done h2{font-size:32px}
+.badge{font-family:var(--font-display);font-size:18px;font-weight:700;background:var(--amber-soft);border-radius:999px;padding:7px 16px;animation:pop .6s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.note{background:var(--amber-soft);border-radius:14px;padding:12px 14px;font-size:14px;text-align:left;max-width:420px}
+
+/* Figuurtjes */
+.figure{width:130px;height:150px}
+.figure *{transform-box:view-box}
+.figure .fg{stroke:var(--pine);stroke-width:7;stroke-linecap:round;fill:none}
+.figure .head{fill:var(--pine)}
+.figure .eye{fill:var(--pine-soft)}
+.figure .floor{stroke:var(--line);stroke-width:4;stroke-linecap:round}
+.anim-nek .head-g{transform-origin:60px 46px;animation:nek 3s ease-in-out infinite}
+@keyframes nek{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(20deg)}}
+.anim-schouders .arm-l{transform-origin:60px 56px;animation:armL 2.4s ease-in-out infinite}
+.anim-schouders .arm-r{transform-origin:60px 56px;animation:armR 2.4s ease-in-out infinite}
+@keyframes armL{0%,100%{transform:rotate(0)}50%{transform:rotate(55deg)}}
+@keyframes armR{0%,100%{transform:rotate(0)}50%{transform:rotate(-55deg)}}
+.anim-strek .arm-l{transform-origin:60px 56px;animation:upL 2.6s ease-in-out infinite}
+.anim-strek .arm-r{transform-origin:60px 56px;animation:upR 2.6s ease-in-out infinite}
+@keyframes upL{0%,100%{transform:rotate(0)}50%{transform:rotate(150deg)}}
+@keyframes upR{0%,100%{transform:rotate(0)}50%{transform:rotate(-150deg)}}
+.anim-rug .upper{transform-origin:60px 100px;animation:twist 3.2s ease-in-out infinite}
+@keyframes twist{0%,100%{transform:rotate(-12deg) skewY(-3deg)}50%{transform:rotate(12deg) skewY(3deg)}}
+.anim-zij .upper{transform-origin:60px 100px;animation:lean 3.4s ease-in-out infinite}
+@keyframes lean{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(16deg)}}
+.anim-ogen .eye{transform-origin:center;animation:blink 2.4s infinite}
+.anim-ogen .head-g{transform-origin:60px 46px;animation:look 4s ease-in-out infinite}
+@keyframes blink{0%,44%,52%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+@keyframes look{0%,100%{transform:translateX(-3px)}50%{transform:translateX(4px)}}
+.anim-benen .body-all{animation:toes 1.6s ease-in-out infinite}
+@keyframes toes{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.anim-squat .body-all{animation:squat 2.2s ease-in-out infinite}
+@keyframes squat{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(16px) scaleY(.9)}}
+.anim-wandel .body-all{animation:bob .8s ease-in-out infinite}
+.anim-wandel .leg-l{transform-origin:60px 100px;animation:swing .8s ease-in-out infinite}
+.anim-wandel .leg-r{transform-origin:60px 100px;animation:swing .8s ease-in-out infinite reverse}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes swing{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+.ex.paused-ex .figure *{animation-play-state:paused}
+.enter>*{animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+.enter>*:nth-child(2){animation-delay:.05s}.enter>*:nth-child(3){animation-delay:.1s}.enter>*:nth-child(n+4){animation-delay:.15s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.libcard{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.libcard .pic{background:var(--pine-soft);display:grid;place-items:center;height:104px;position:relative}
+.libcard .pic svg{width:70px;height:84px}
+.libcard .pic .tag{position:absolute;top:8px;right:8px}
+.libcard .txt{padding:10px 12px 12px}
+.libcard strong{display:block;font-size:14.5px}
+.libcard span{font-size:12.5px;color:var(--muted)}
+.libcard.low{opacity:.6}
+.libcard .pic svg *,.exitem svg *{animation-play-state:paused}
+.libcard:hover .pic svg *,.exitem:hover svg *{animation-play-state:running}
+.small{font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="layer"></div>
+<script>
+/* ===================== Actif Flow MVP =====================
+   Echte werking: pauzes worden berekend op de echte klok, op basis van je werkdagen,
+   werkuren en hoe vaak je een pauze wil. Alles wordt op dit toestel bewaard.
+   Meldingen op het vergrendelscherm komen van de server (ook als de app dicht is). */
+const API="https://ajqedeqauimohmhwlvuo.supabase.co/functions/v1/api";
+const STORE="actifflow.mvp.v1", DEVKEY="actifflow.mvp.device";
+const VERSION="MVP 1.0";
+
+const AREAS={nek:"Nek",schouders:"Schouders",rug:"Rug",ogen:"Ogen",benen:"Benen",heel:"Heel je lichaam"};
+const EX={
+  nekrol:{name:"Nekrol",area:"nek",anim:"nek",text:"Laat je kin rustig naar je borst zakken en rol je hoofd langzaam van links naar rechts. Adem rustig door."},
+  kin:{name:"Kin intrekken",area:"nek",anim:"nek",text:"Zit rechtop en schuif je kin recht naar achteren, alsof je een dubbele kin maakt. Hou 3 tellen vast en laat los."},
+  schoudersopen:{name:"Schouders open",area:"schouders",anim:"schouders",text:"Sta recht, vouw je handen achter je rug en trek je schouderbladen zacht naar elkaar. Hou even vast."},
+  schouderrol:{name:"Schouders rollen",area:"schouders",anim:"schouders",text:"Trek je schouders op naar je oren en rol ze langzaam naar achteren en omlaag. Doe dat 8 keer."},
+  armenstrek:{name:"Armen strekken",area:"schouders",anim:"strek",text:"Strek je armen hoog boven je hoofd, vlecht je vingers en duw je handpalmen naar het plafond."},
+  rugdraai:{name:"Rugdraai",area:"rug",anim:"rug",text:"Zit rechtop, leg je hand op de rugleuning en draai je bovenlichaam rustig mee. Wissel halverwege van kant."},
+  zijrek:{name:"Zijwaarts rekken",area:"rug",anim:"zij",text:"Sta recht, steek één arm omhoog en buig rustig opzij. Voel de rek in je flank en wissel van kant."},
+  twintig:{name:"20-20-20",area:"ogen",anim:"ogen",text:"Kijk weg van je scherm naar iets op minstens 6 meter afstand. Knipper een paar keer bewust."},
+  palmeren:{name:"Ogen rusten",area:"ogen",anim:"ogen",text:"Wrijf je handen warm en leg ze zacht over je gesloten ogen. Adem rustig in en uit."},
+  kuit:{name:"Kuitheffen",area:"benen",anim:"benen",text:"Sta achter je stoel, hou de leuning vast en kom 15 keer rustig op je tenen."},
+  stoelsquat:{name:"Stoelsquat",area:"benen",anim:"squat",text:"Ga recht voor je stoel staan en zak rustig door tot je de zitting net raakt. Kom weer omhoog. 10 keer."},
+  rondje:{name:"Rondje huis",area:"heel",anim:"wandel",text:"Wandel naar de keuken en terug, of loop één keer de trap op en af. Vul meteen je glas water bij."}
+};
+const DAYCODES=["zo","ma","di","wo","do","vr","za"];
+
+/* ---------- Opslag ---------- */
+function newId(){ try{ return crypto.randomUUID(); }catch(e){ return "m-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10); } }
+let deviceId; try{ deviceId=localStorage.getItem(DEVKEY); if(!deviceId){ deviceId=newId(); localStorage.setItem(DEVKEY,deviceId); } }catch(e){ deviceId=newId(); }
+function fresh(){
+  return { setup:true, step:0, toured:false,
+    prefs:{days:["ma","di","wo","do","vr"], start:"09:00", end:"17:00", complaints:["nek","rug"]},
+    interval:45, len:2, theme:"systeem",
+    lastBreak:0, pauseUntil:0, snoozeUntil:0, hist:{}, weights:{}, pushOn:false, remDone:0 };
+}
+let S=(()=>{ const b=fresh(); try{ const o=JSON.parse(localStorage.getItem(STORE)||"null"); if(o) Object.assign(b,o); }catch(e){} return b; })();
+function save(){ try{ localStorage.setItem(STORE,JSON.stringify(S)); }catch(e){} }
+/* Tijdelijke staat (niet bewaard) */
+const T={screen:S.setup?"setup":"home", sheet:null, tourStep:-1, session:null, toast:null, rem:false, libFilter:"alle", fb:null, lastDone:null, enter:true};
+
+/* ---------- Tijd ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
+const toMin=t=>{ const [h,m]=t.split(":").map(Number); return h*60+m; };
+const dayKey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function atMin(d,mins){ const x=new Date(d); x.setHours(0,0,0,0); x.setMinutes(mins); return x; }
+function windowOf(d){
+  if(!S.prefs.days.includes(DAYCODES[d.getDay()])) return null;
+  return {start:atMin(d,toMin(S.prefs.start)), end:atMin(d,toMin(S.prefs.end))};
+}
+/* Wanneer is je volgende pauze? Zelfde regels als de server die de meldingen stuurt. */
+function nextPause(now=new Date()){
+  for(let i=0;i<8;i++){
+    const d=new Date(now); d.setDate(d.getDate()+i);
+    const w=windowOf(d); if(!w) continue;
+    let t;
+    if(i===0){
+      if(now>w.end) continue;
+      t = S.lastBreak>=w.start.getTime() ? new Date(S.lastBreak+S.interval*60000) : new Date(w.start.getTime()+Math.min(S.interval,60)*60000);
+      const hold=Math.max(S.pauseUntil,S.snoozeUntil);
+      if(hold>t.getTime()) t=new Date(hold);
+      if(t>w.end) continue;
+      return {t, today:true, due:t<=now};
+    }
+    t=new Date(w.start.getTime()+Math.min(S.interval,60)*60000);
+    if(S.pauseUntil>t.getTime()) t=new Date(S.pauseUntil);
+    if(t>w.end) continue;
+    return {t, today:false, due:false, d};
+  }
+  return null;
+}
+function satMinutes(now=new Date()){
+  const w=windowOf(now); if(!w||now<w.start||now>w.end) return 0;
+  return Math.max(0,Math.round((now-Math.max(S.lastBreak,w.start.getTime()))/60000));
+}
+const inPause=()=>S.pauseUntil>Date.now();
+function hist(d=new Date()){ const k=dayKey(d); return S.hist[k]||{p:0,m:0}; }
+function streak(){
+  let n=0; const d=new Date(); if(!hist(d).p) d.setDate(d.getDate()-1);
+  for(let i=0;i<60;i++){
+    const code=DAYCODES[d.getDay()];
+    if(S.prefs.days.includes(code)){ if(hist(d).p>0) n++; else break; }
+    d.setDate(d.getDate()-1);
+  }
+  return n;
+}
+function relDay(d){
+  const t=new Date(); t.setHours(0,0,0,0); const x=new Date(d); x.setHours(0,0,0,0);
+  const diff=Math.round((x-t)/86400000);
+  return diff===1?"morgen":x.toLocaleDateString("nl-BE",{weekday:"long"});
+}
+
+/* ---------- Server ---------- */
+async function api(path,body){
+  try{ const r=await fetch(API+"/"+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({deviceId,...body}),keepalive:true}); return await r.json().catch(()=>({})); }
+  catch(e){ return {error:"offline"}; }
+}
+const serverSettings=()=>({days:S.prefs.days,start:S.prefs.start,end:S.prefs.end,interval:S.interval,len:S.len,app:"mvp",tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||"Europe/Brussels")});
+let setT=null;
+function syncSettings(){ save(); if(!S.pushOn) return; clearTimeout(setT); setT=setTimeout(()=>api("settings",serverSettings()),700); }
+/* Anoniem gebruik bijhouden: zo meten we tijdens een piloot of de app echt gebruikt wordt */
+let outbox=[], flushT=null;
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function track(action){
+  const d=new Date();
+  outbox.push({t:d.toLocaleDateString("nl-BE",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("nl-BE"),screen:T.screen,device:"mvp-"+(innerWidth<760?"gsm":"laptop")+(isStandalone()?"-app":""),action});
+  clearTimeout(flushT); flushT=setTimeout(flush,4000);
+}
+function flush(){ if(!outbox.length) return; api("log",{events:outbox.splice(0,100)}); }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ flush(); save(); } else { refreshPush(); tick(); } });
+
+/* ---------- Meldingen ---------- */
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isMobile=isIOS||/Android/i.test(navigator.userAgent);
+const pushSupported="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+let swReg=null, installEvt=null, pushBusy=false, pushMsg="";
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEvt=e; render(); });
+addEventListener("appinstalled",()=>{ installEvt=null; track("App geïnstalleerd"); render(); });
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js",{scope:"./"}).then(r=>{ swReg=r; refreshPush(); }).catch(()=>{});
+  navigator.serviceWorker.addEventListener("message",e=>{ if(e.data?.type==="open") openFrom(e.data.r); });
+}
+function b64(b){ const p="=".repeat((4-b.length%4)%4); const s=atob((b+p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(s,c=>c.charCodeAt(0)); }
+async function enablePush(){
+  if(pushBusy) return; pushBusy=true; pushMsg=""; render();
+  try{
+    if(!pushSupported) throw new Error(isIOS?"ios":"unsupported");
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted") throw new Error("denied");
+    const reg=swReg||await navigator.serviceWorker.ready;
+    const {publicKey}=await fetch(API+"/vapid").then(r=>r.json());
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(publicKey)});
+    const res=await api("subscribe",{subscription:sub.toJSON(),...serverSettings(),enabled:true});
+    if(res.error) throw new Error("server");
+    S.pushOn=true; save(); track("Meldingen aangezet"); toast("Meldingen staan aan.");
+    if(inPause()) api("snooze",{minutes:Math.ceil((S.pauseUntil-Date.now())/60000)});
+  }catch(e){
+    const m=String(e.message||e);
+    pushMsg = m==="denied"?"Je hebt meldingen geweigerd. Zet ze aan in de instellingen van je toestel, bij Actif Flow."
+      : m==="ios"?"Op iPhone werken meldingen pas als de app op je beginscherm staat."
+      : m==="server"?"De server reageert niet. Probeer het zo meteen opnieuw."
+      : "Je browser ondersteunt geen meldingen. Probeer Chrome of Safari.";
+    track("Meldingen aanzetten mislukt: "+m);
+  }
+  pushBusy=false; render();
+}
+async function disablePush(){ S.pushOn=false; save(); await api("unsubscribe",{}); track("Meldingen uitgezet"); toast("Meldingen staan uit."); render(); }
+async function refreshPush(){
+  if(!pushSupported||!swReg) return;
+  try{
+    const sub=await swReg.pushManager.getSubscription();
+    if(sub&&Notification.permission==="granted"){ if(!S.pushOn){ S.pushOn=true; save(); render(); } api("subscribe",{subscription:sub.toJSON(),...serverSettings()}); }
+    else if(S.pushOn&&Notification.permission!=="granted"){ S.pushOn=false; save(); render(); }
+  }catch(e){}
+}
+function openFrom(r){
+  if(S.setup) return;
+  if(r==="start"){ track("Melding aangetikt: Start nu"); startSession("melding"); return; }
+  track("Melding aangetikt"); T.screen="home"; T.rem=true; render();
+}
+
+/* ---------- Kleine helpers ---------- */
+const $=s=>document.querySelector(s);
+function icon(p,size=20){ return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`; }
+const I={
+  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  lib:'<rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  move:'<circle cx="13" cy="4" r="2"/><path d="M8 21l3-6 3 3v3M7 12l3-4 4 1 3 3M10 8l1 7"/>',
+  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'
+};
+const markSvg='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 15c3-6 6-6 9 0s6 6 9 0"/></svg>';
+const sw=(k,on,l)=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${l}" data-act="sw:${k}"></button>`;
+let toastT=null;
+function toast(m){ T.toast=m; clearTimeout(toastT); toastT=setTimeout(()=>{T.toast=null; renderLayer();},2800); renderLayer(); }
+function figure(anim,cls="figure"){
+  return `<svg class="${cls} anim-${anim}" viewBox="0 0 120 150" aria-hidden="true">
+    <line class="floor" x1="20" y1="142" x2="100" y2="142" style="stroke:var(--line);stroke-width:4;stroke-linecap:round"/>
+    <g class="body-all"><g class="upper">
+      <g class="head-g"><circle class="head" cx="60" cy="28" r="15" style="fill:var(--pine)"/><ellipse class="eye" cx="54" cy="27" rx="2.4" ry="3" style="fill:var(--pine-soft)"/><ellipse class="eye" cx="66" cy="27" rx="2.4" ry="3" style="fill:var(--pine-soft)"/></g>
+      <line class="fg" x1="60" y1="46" x2="60" y2="100" style="stroke:var(--pine);stroke-width:7;stroke-linecap:round"/>
+      <line class="fg arm-l" x1="60" y1="56" x2="38" y2="84" style="stroke:var(--pine);stroke-width:7;stroke-linecap:round"/>
+      <line class="fg arm-r" x1="60" y1="56" x2="82" y2="84" style="stroke:var(--pine);stroke-width:7;stroke-linecap:round"/>
+    </g>
+    <line class="fg leg-l" x1="60" y1="100" x2="46" y2="138" style="stroke:var(--pine);stroke-width:7;stroke-linecap:round"/>
+    <line class="fg leg-r" x1="60" y1="100" x2="74" y2="138" style="stroke:var(--pine);stroke-width:7;stroke-linecap:round"/></g>
+  </svg>`;
+}
+function exMinutes(){ return S.len===1?"1 minuut":S.len+" minuten"; }
+
+/* ---------- Oefeningen kiezen (leert van wat je overslaat) ---------- */
+function pickExercises(n){
+  const pref=S.prefs.complaints.length?S.prefs.complaints:["nek","schouders","benen"];
+  const keys=Object.keys(EX);
+  const score=k=>(pref.includes(EX[k].area)?3:0)+(S.weights[k]||0)+Math.random()*1.5;
+  const sorted=keys.sort((a,b)=>score(b)-score(a));
+  const out=[], areas=new Set();
+  for(const k of sorted){ if(out.length>=n) break; if(!areas.has(EX[k].area)){ out.push(k); areas.add(EX[k].area); } }
+  for(const k of sorted){ if(out.length>=n) break; if(!out.includes(k)) out.push(k); }
+  return out;
+}
+let preview=null;
+function previewList(){ if(!preview) preview=pickExercises(S.len===1?2:S.len===2?3:5); return preview; }
+
+/* ===================== Schermen ===================== */
+function installCard(){
+  if(isStandalone()||!isMobile) return "";
+  if(isIOS) return `<div class="install"><strong>Zet Actif Flow op je beginscherm</strong><ol><li>Tik onderaan in Safari op <b>Delen</b></li><li>Kies <b>Zet op beginscherm</b></li><li>Open Actif Flow via het nieuwe icoon</li></ol><span class="hint">Alleen zo krijg je meldingen op je iPhone.</span></div>`;
+  if(installEvt) return `<div class="install"><strong>Zet Actif Flow op je beginscherm</strong><span>Dan open je de app met één tik.</span><button class="btn" data-act="install">Installeer de app</button></div>`;
+  return `<div class="install"><strong>Zet Actif Flow op je beginscherm</strong><span>Tik in Chrome op <b>⋮</b> en kies <b>App installeren</b>.</span></div>`;
+}
+function setup(){
+  const st=S.step, P=S.prefs;
+  const dots=`<div class="dots4">${[0,1,2,3].map(i=>`<i class="${i<=st?"on":""}"></i>`).join("")}</div>`;
+  let b="";
+  if(st===0){
+    b=`<div class="eyebrow">Welkom bij Actif Flow</div><h2>Meer bewegen, zonder je flow te verliezen.</h2>
+    <p class="lead">Korte bewegingspauzes tijdens je thuiswerkdag. Jij bepaalt hoe vaak en hoe lang.</p>
+    <div class="hero">
+      <div class="promise"><b>1</b><span>Een seintje als je te lang zit, ook als de app dicht is</span></div>
+      <div class="promise"><b>2</b><span>Oefeningen van 1 tot 5 minuten, gekozen voor jouw klachten</span></div>
+      <div class="promise"><b>3</b><span>Even geen tijd? Stel uit of pauzeer met één tik</span></div>
+    </div>${installCard()}<div class="spacer"></div>
+    <button class="btn wide" data-act="next">Aan de slag</button>`;
+  } else if(st===1){
+    const opts=(sel,l)=>l.map(v=>`<option ${v===sel?"selected":""}>${v}</option>`).join("");
+    b=`<div class="eyebrow">Stap 1 van 3</div><h2>Wanneer werk je thuis?</h2><p class="lead">We sturen alleen een seintje op deze dagen en tussen deze uren.</p>
+    <div class="chips">${["ma","di","wo","do","vr","za","zo"].map(d=>`<button class="chip" aria-pressed="${P.days.includes(d)}" data-act="day:${d}">${d}</button>`).join("")}</div>
+    <div class="twocol"><label class="field">Start<select data-sel="start">${opts(P.start,["07:00","07:30","08:00","08:30","09:00","09:30","10:00"])}</select></label>
+    <label class="field">Einde<select data-sel="end">${opts(P.end,["15:00","15:30","16:00","16:30","17:00","17:30","18:00","18:30","19:00"])}</select></label></div>
+    <div class="spacer"></div><div class="row"><button class="btn ghost" data-act="back">Terug</button><button class="btn" style="flex:1" data-act="next" ${P.days.length?"":"disabled"}>Volgende</button></div>`;
+  } else if(st===2){
+    b=`<div class="eyebrow">Stap 2 van 3</div><h2>Waar voel je het lange zitten?</h2><p class="lead">Daar kiezen we je oefeningen op. Kies er zoveel je wil.</p>
+    <div class="chips">${Object.entries(AREAS).map(([k,l])=>`<button class="chip" aria-pressed="${P.complaints.includes(k)}" data-act="comp:${k}">${k==="heel"?"Gewoon meer bewegen":l}</button>`).join("")}</div>
+    <div class="spacer"></div><div class="row"><button class="btn ghost" data-act="back">Terug</button><button class="btn" style="flex:1" data-act="next">Volgende</button></div>`;
+  } else {
+    const iosBlocked=isIOS&&!isStandalone();
+    b=`<div class="eyebrow">Stap 3 van 3</div><div class="bell">${icon(I.bell,30)}</div><h2>Mogen we je een seintje geven?</h2>
+    <p class="lead">Je krijgt je pauze als melding op je vergrendelscherm, ook als de app dicht is. Op je thuiswerkdagen tussen ${S.prefs.start} en ${S.prefs.end}.</p>
+    ${iosBlocked?installCard():""}${pushMsg?`<p class="hint" style="margin:0;color:var(--danger)">${pushMsg}</p>`:""}
+    ${S.pushOn?`<span class="status on"><i></i>Meldingen staan aan</span>`:""}<div class="spacer"></div>
+    ${S.pushOn?`<button class="btn wide" data-act="finish">Start mijn dag</button>`
+      :`<button class="btn wide" data-act="pushon" ${iosBlocked||pushBusy?"disabled":""}>${pushBusy?"Even geduld…":"Ja, zet meldingen aan"}</button>
+        <div class="row"><button class="btn ghost" data-act="back">Terug</button><button class="btn ghost" style="flex:1" data-act="finish">Later</button></div>`}`;
+  }
+  return `<div class="onb ${T.enter?"enter":""}">${dots}${b}</div>`;
+}
+
+function greeting(){ const h=new Date().getHours(); return h<12?"Goeiemorgen":h<18?"Goeiemiddag":"Goeieavond"; }
+function home(){
+  const now=new Date(), np=nextPause(now), w=windowOf(now), sat=satMinutes(now), h=hist(now);
+  const lbl=now.toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long"});
+  const working=w&&now>=w.start&&now<=w.end;
+  let card;
+  if(inPause()){
+    const until=new Date(S.pauseUntil), sameDay=dayKey(until)===dayKey(now);
+    card=`<div class="card next paused" id="np-card"><div class="eyebrow" style="color:var(--muted)">Pauzes staan even uit</div>
+      <div class="bigtime">${sameDay?"tot "+hm(until):"tot morgen"}</div><p class="why" style="color:var(--muted)">Je krijgt tot dan geen seintjes.</p>
+      <div class="row"><button class="btn" data-act="resume">Pauzes weer aanzetten</button></div>
+      <div class="ctrl"><span>Elke ${S.interval} min · ${S.len} min</span><button data-act="sheet">Aanpassen</button></div></div>`;
+  } else if(np){
+    const C=2*Math.PI*40, f=Math.min(1,sat/S.interval);
+    const when = np.today ? (np.due?"Nu":hm(np.t)) : hm(np.t);
+    const why = np.today ? (np.due?`Je zit al ${sat} minuten. Tijd om even te bewegen.`:`Na ${S.interval} minuten zitten. Nog ${(m=>m===1?"1 minuut":m+" minuten")(Math.max(1,Math.round((np.t-now)/60000)))}.`) : `${relDay(np.t).replace(/^./,c=>c.toUpperCase())}, je volgende thuiswerkdag.`;
+    card=`<div class="card next" id="np-card"><div class="next-top"><div>
+      <div class="eyebrow">Volgende pauze</div><div class="bigtime">${when}</div><p class="why">${why}</p></div>
+      ${working?`<div class="sit" role="img" aria-label="${sat} minuten gezeten"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="9"/><circle cx="50" cy="50" r="40" fill="none" stroke="var(--amber)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg><b>${sat}<small>min zitten</small></b></div>`:""}
+      </div>
+      <div class="ctrl"><span>Elke ${S.interval} min · ${S.len} min</span><button data-act="sheet">Aanpassen</button></div>
+      <div class="row"><button class="btn amber" data-act="startnow">Nu bewegen</button>${np.today?`<button class="btn soft" data-act="later">Later</button>`:""}</div></div>`;
+  } else {
+    card=`<div class="card next" id="np-card"><div class="eyebrow">Volgende pauze</div><div class="bigtime">—</div><p class="why">Je hebt nog geen thuiswerkdagen gekozen.</p><div class="ctrl"><span>Elke ${S.interval} min · ${S.len} min</span><button data-act="go:settings">Instellen</button></div></div>`;
+  }
+  const exs=previewList();
+  const wk=weekBars();
+  return `<div class="top"><div><h2>${greeting()}</h2><p>${lbl.charAt(0).toUpperCase()+lbl.slice(1)} · ${w?`thuiswerkdag, ${S.prefs.start} tot ${S.prefs.end}`:"geen thuiswerkdag"}</p></div>
+    <button class="icobtn" data-act="go:settings" aria-label="Instellingen">${icon(I.gear,20)}</button></div>
+  ${S.pushOn?"":`<div class="install" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><strong>Meldingen staan uit.</strong> Zet ze aan om je pauzes niet te missen.</span><button class="btn" data-act="go:settings">Aanzetten</button></div>`}
+  ${card}
+  <div class="card" id="ex-card"><div class="row" style="justify-content:space-between"><div class="eyebrow">Jouw volgende oefeningen</div><button class="linkbtn" data-act="go:lib">Alle oefeningen</button></div>
+    <div class="exlist">${exs.map(k=>`<button class="exitem" data-act="one:${k}"><span class="thumb">${figure(EX[k].anim,"")}</span><div><strong>${EX[k].name}</strong><span>${AREAS[EX[k].area]}</span></div>${S.prefs.complaints.includes(EX[k].area)?`<span class="tag g">Voor jou</span>`:""}</button>`).join("")}</div></div>
+  <div class="card" id="today-card"><div class="eyebrow">Vandaag</div>
+    <div class="today"><div class="num"><b>${h.p}</b><span>${h.p===1?"pauze":"pauzes"}</span></div><div class="num"><b>${h.m}</b><span>minuten bewogen</span></div><div class="num"><b>${streak()}</b><span>${streak()===1?"dag":"dagen"} op rij</span></div></div>
+    ${wk}</div>
+  <p class="small">${VERSION}</p>`;
+}
+function weekBars(){
+  const now=new Date(), mon=new Date(now); mon.setDate(now.getDate()-((now.getDay()+6)%7));
+  const days=[]; for(let i=0;i<7;i++){ const d=new Date(mon); d.setDate(mon.getDate()+i); const code=DAYCODES[d.getDay()]; if(i>=5&&!S.prefs.days.includes(code)) continue; days.push(d); }
+  const max=Math.max(4,...days.map(d=>hist(d).p));
+  return `<div class="week" role="img" aria-label="Pauzes per dag deze week">${days.map(d=>{ const v=hist(d).p, code=DAYCODES[d.getDay()], isNow=dayKey(d)===dayKey(now), off=!S.prefs.days.includes(code);
+    return `<div class="col ${isNow?"now":""} ${off?"off":""}"><span style="font-weight:700;color:var(--ink)">${v||""}</span><i style="height:${v?Math.max(6,v/max*48):3}px"></i><span>${code}</span></div>`; }).join("")}</div>`;
+}
+
+function library(){
+  const f=T.libFilter;
+  const list=Object.keys(EX).filter(k=>f==="alle"||(f==="jou"?S.prefs.complaints.includes(EX[k].area):EX[k].area===f));
+  return `<div class="top"><div><h2>Oefeningen</h2><p>${Object.keys(EX).length} oefeningen zonder materiaal, gewoon aan je bureau</p></div></div>
+  <div class="chips">${[["alle","Alles"],["jou","Voor jou"],...Object.entries(AREAS).map(([k,l])=>[k,k==="heel"?"Heel lichaam":l])].map(([k,l])=>`<button class="chip" aria-pressed="${f===k}" data-act="filter:${k}">${l}</button>`).join("")}</div>
+  <div class="lib">${list.map(k=>{ const e=EX[k], low=(S.weights[k]||0)<=-2;
+    return `<button class="libcard ${low?"low":""}" data-act="one:${k}"><div class="pic">${figure(e.anim,"")}${S.prefs.complaints.includes(e.area)?`<span class="tag g">Voor jou</span>`:""}</div><div class="txt"><strong>${e.name}</strong><span>${AREAS[e.area]}${low?" · vaak overgeslagen":""}</span></div></button>`; }).join("")||`<p class="hint">Geen oefeningen in deze groep.</p>`}</div>
+  <p class="hint">Tik op een oefening om ze meteen te doen. Sla je een oefening vaak over, dan krijg je ze minder in je pauzes.</p>`;
+}
+
+function settings(){
+  const opts=(sel,l)=>l.map(v=>`<option ${v===sel?"selected":""}>${v}</option>`).join("");
+  const iosBlocked=isIOS&&!isStandalone();
+  return `<div class="top"><div><h2>Instellingen</h2><p>Alles over je pauzes, meldingen en weergave</p></div></div>
+  ${installCard()}
+  <div class="card"><div class="row" style="justify-content:space-between"><div class="eyebrow">Meldingen op je vergrendelscherm</div>${S.pushOn?`<span class="status on"><i></i>Aan</span>`:`<span class="status off"><i></i>Uit</span>`}</div>
+    <p class="hint" style="margin:8px 0 12px">Op je thuiswerkdagen tussen ${S.prefs.start} en ${S.prefs.end}, na ${S.interval} minuten zitten. De app hoeft niet open te staan.</p>
+    ${iosBlocked?`<p class="hint" style="margin:0 0 10px;color:var(--ink)">Zet de app eerst op je beginscherm en open hem daar.</p>`:""}
+    ${pushMsg?`<p class="hint" style="margin:0 0 10px;color:var(--danger)">${pushMsg}</p>`:""}
+    <div class="row">${S.pushOn?`<button class="btn" data-act="pushtest">Stuur een testmelding</button><button class="btn ghost" data-act="pushoff">Zet uit</button>`
+      :`<button class="btn" data-act="pushon" ${iosBlocked||pushBusy?"disabled":""}>${pushBusy?"Even geduld…":"Zet meldingen aan"}</button>`}</div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><div class="eyebrow">Jouw pauzes</div><button class="linkbtn" data-act="sheet">Aanpassen</button></div>
+    <p style="margin:8px 0 0">Elke <b>${S.interval} minuten</b> zitten, een pauze van <b>${exMinutes()}</b>.</p></div>
+  <div class="card"><div class="eyebrow">Thuiswerkdagen en uren</div>
+    <div class="chips" style="margin-top:10px">${["ma","di","wo","do","vr","za","zo"].map(d=>`<button class="chip" aria-pressed="${S.prefs.days.includes(d)}" data-act="day:${d}">${d}</button>`).join("")}</div>
+    <div class="twocol" style="margin-top:12px"><label class="field">Start<select data-sel="start">${opts(S.prefs.start,["07:00","07:30","08:00","08:30","09:00","09:30","10:00"])}</select></label>
+    <label class="field">Einde<select data-sel="end">${opts(S.prefs.end,["15:00","15:30","16:00","16:30","17:00","17:30","18:00","18:30","19:00"])}</select></label></div></div>
+  <div class="card"><div class="eyebrow">Klachten</div><p class="hint" style="margin:6px 0 10px">Hierop kiezen we je oefeningen.</p>
+    <div class="chips">${Object.entries(AREAS).map(([k,l])=>`<button class="chip" aria-pressed="${S.prefs.complaints.includes(k)}" data-act="comp:${k}">${k==="heel"?"Meer bewegen":l}</button>`).join("")}</div></div>
+  <div class="card"><div class="eyebrow">Weergave</div>
+    <div class="chips" style="margin-top:10px">${[["licht","Licht"],["donker","Donker"],["systeem","Zoals mijn toestel"]].map(([k,l])=>`<button class="chip" aria-pressed="${S.theme===k}" data-act="theme:${k}">${l}</button>`).join("")}</div></div>
+  <div class="card"><div class="eyebrow">Hulp en privacy</div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="retour">Rondleiding opnieuw</button><button class="btn ghost" data-act="wipe" ${T.wipeAsk?'style="color:var(--danger);border-color:var(--danger)"':""}>${T.wipeAsk?"Zeker? Tik nog eens":"Alles wissen"}</button></div>
+    <p class="hint" style="margin:10px 0 0">Je instellingen en voortgang blijven op dit toestel. Voor de meldingen bewaart de server enkel je werkdagen, uren en pauze-instelling. We houden anoniem bij welke knoppen gebruikt worden, om Actif Flow te verbeteren.</p></div>
+  <p class="small">${VERSION} · Actif Flow</p>`;
+}
+
+function exercise(){
+  const se=T.session, k=se.list[se.i], e=EX[k], C=2*Math.PI*64;
+  return `<div class="ex ${se.paused?"paused-ex":""} ${T.enter?"enter":""}">
+    <div class="exdots">${se.list.map((_,i)=>`<i class="${i<=se.i?"on":""}"></i>`).join("")}</div>
+    <div class="area">${se.list.length>1?`Oefening ${se.i+1} van ${se.list.length} · `:""}${AREAS[e.area]}</div>
+    <h2>${e.name}</h2>
+    <div class="row" style="justify-content:center;gap:20px">${figure(e.anim)}
+      <div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="var(--line)" stroke-width="10"/><circle class="prog" cx="75" cy="75" r="64" fill="none" stroke="var(--pine)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-se.left/se.dur)}"/></svg><b>${se.left}</b></div></div>
+    <p>${e.text}</p>
+    <div class="row" style="justify-content:center"><button class="btn ghost" data-act="expause">${se.paused?"Verder":"Pauzeer"}</button>
+      <button class="btn" data-act="exnext">${se.i<se.list.length-1?"Volgende":"Afronden"}</button></div>
+    <div class="row" style="justify-content:center">${se.list.length>1?`<button class="mini" data-act="exskip">Niet mijn ding, sla over</button>`:""}<button class="mini" data-act="exstop">Stoppen</button></div>
+  </div>`;
+}
+function doneScreen(){
+  const h=hist(), np=nextPause();
+  const fb=T.fb;
+  return `<div class="done ${T.enter?"enter":""}"><div class="badge">Pauze ${h.p} van vandaag</div><h2>Lekker bezig!</h2>
+    <p style="margin:0;color:var(--muted);max-width:380px">${streak()>1?`${streak()} thuiswerkdagen op rij bewogen. `:""}Je volgende pauze is ${np?(np.today?"om "+hm(np.t):relDay(np.t)+" om "+hm(np.t)):"later"}.</p>
+    ${T.lastDone==="melding"||T.lastDone==="herinnering"||T.lastDone==="zelf"?`<div class="card" style="width:100%;max-width:420px"><div class="eyebrow">Was dit een goed moment voor een pauze?</div>
+      <div class="seg3">${[["vaak","Te vaak"],["goed","Goed zo"],["weinig","Te weinig"]].map(([k,l])=>`<button class="chip" aria-pressed="${fb===k}" data-act="fb:${k}">${l}</button>`).join("")}</div></div>`:""}
+    ${fb==="vaak"?`<div class="note">Oké. Je volgende pauzes komen nu na <b>${S.interval} minuten</b>. Je ziet het meteen op je startscherm.</div>`
+      :fb==="weinig"?`<div class="note">Oké. Je volgende pauzes komen nu al na <b>${S.interval} minuten</b>.</div>`
+      :fb==="goed"?`<div class="note">Fijn, dan houden we het zo: elke ${S.interval} minuten.</div>`:""}
+    <button class="btn amber" data-act="backwork">Terug naar mijn werk</button></div>`;
+}
+
+/* ---------- Bladen en lagen ---------- */
+function pauseSheet(){
+  const now=new Date(), h=now.getHours();
+  const opts=[["60","1 uur"],[h<12?"1300":"120",h<12?"tot 13:00":"2 uur"],["day","rest van vandaag"]];
+  return `<div class="shade" data-act="closesheet"><div class="sheet" role="dialog" aria-label="Jouw pauzes" data-stop="1">
+    <div class="grab"></div><h3>Jouw pauzes</h3>
+    <div class="card"><div class="eyebrow">Hoe vaak?</div><div class="stepper">
+      <button class="step-btn" data-act="iv:-15" aria-label="Minder vaak: 15 minuten minder" ${S.interval<=30?"disabled":""}>−</button>
+      <div class="val"><b>${S.interval}</b><span>minuten zitten</span></div>
+      <button class="step-btn plus" data-act="iv:15" aria-label="15 minuten meer" ${S.interval>=120?"disabled":""}>+</button></div></div>
+    <div class="card"><div class="eyebrow">Hoe lang?</div><div class="seg3">${[1,2,5].map(n=>`<button class="chip" aria-pressed="${S.len===n}" data-act="len:${n}">${n} min</button>`).join("")}</div></div>
+    <div class="card"><div class="eyebrow">Even geen pauzes</div><div class="chips" style="margin-top:10px">${opts.map(([k,l])=>`<button class="chip" data-act="hold:${k}">${l}</button>`).join("")}</div>
+      ${inPause()?`<button class="btn ghost wide" style="margin-top:10px" data-act="resume">Pauzes weer aanzetten</button>`:""}</div>
+    <button class="btn wide" data-act="closesheet">Klaar</button>
+    <button class="linkbtn" data-act="go:settings">Werkdagen, uren en meldingen vind je bij Instellingen</button>
+  </div></div>`;
+}
+function reminder(){
+  const sat=satMinutes();
+  return `<div class="rem" role="alertdialog" aria-label="Herinnering"><div class="who"><span>${markSvg}</span>Actif Flow · nu</div>
+    <h4>Tijd om even te bewegen</h4><p>Je zit al ${sat} minuten. Zin in ${exMinutes()} voor je ${S.prefs.complaints.filter(c=>c!=="heel").slice(0,2).map(c=>AREAS[c].toLowerCase()).join(" en ")||"lichaam"}?</p>
+    <div class="row"><button class="btn amber" data-act="rem:start">Start nu</button><button class="btn ghost" data-act="rem:15">Over 15 min</button></div></div>`;
+}
+const TOUR=[
+  {sel:"#np-card",h:"Je volgende pauze",p:"Hier zie je wanneer je volgende pauze komt. Met Aanpassen kies je zelf hoe vaak en hoe lang, of zet je de pauzes even uit."},
+  {sel:"#ex-card",h:"Oefeningen op maat",p:"Gekozen voor jouw klachten. Vind je er een niet leuk? Sla ze over, dan krijg je ze minder vaak."},
+  {sel:"#today-card",h:"Je overzicht",p:"Zo zie je in één oogopslag hoeveel je vandaag en deze week bewoog."}
+];
+function tourLayer(){
+  const s=TOUR[T.tourStep], el=$(s.sel); if(!el) return "";
+  try{ el.scrollIntoView({block:"center",behavior:"instant"}); }catch(e){ el.scrollIntoView(); }
+  const r=el.getBoundingClientRect(), pad=6;
+  const below=r.bottom+170<innerHeight;
+  const top=below?r.bottom+14:Math.max(12,r.top-14-160);
+  return `<div class="tour"><div class="hole" style="left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px"></div>
+    <div class="tip" style="top:${top}px"><h4>${s.h}</h4><p>${s.p}</p>
+    <div class="row"><div class="dots">${TOUR.map((_,i)=>`<i class="${i===T.tourStep?"on":""}"></i>`).join("")}</div>
+    <div class="row"><button class="btn ghost" data-act="tourskip">Overslaan</button><button class="btn amber" data-act="tournext">${T.tourStep<TOUR.length-1?"Volgende":"Begin mijn dag"}</button></div></div></div></div>`;
+}
+function renderLayer(){
+  let html="";
+  if(T.sheet==="pause") html+=pauseSheet();
+  if(T.rem&&T.screen==="home"&&!T.sheet&&T.tourStep<0) html+=reminder();
+  if(T.tourStep>=0) html+=tourLayer();
+  if(T.toast) html+=`<div class="toast" role="status">${T.toast}</div>`;
+  $("#layer").innerHTML=html;
+}
+
+/* ---------- Render ---------- */
+function applyTheme(){ const r=document.documentElement; if(S.theme==="licht") r.dataset.theme="light"; else if(S.theme==="donker") r.dataset.theme="dark"; else delete r.dataset.theme; }
+function render(keep){
+  applyTheme();
+  const app=$("#app"), sc=app.querySelector(".content"), y=sc?sc.scrollTop:0;
+  const scr=T.screen;
+  if(scr==="setup"){ app.innerHTML=setup(); }
+  else if(scr==="exercise"){ app.innerHTML=exercise(); }
+  else if(scr==="done"){ app.innerHTML=doneScreen(); }
+  else {
+    const page={home,lib:library,settings}[scr]();
+    const nb=(id,label,ic)=>`<button class="navbtn" data-act="go:${id}" ${scr===id?'aria-current="page"':""}>${icon(ic)}<span>${label}</span></button>`;
+    const move=`<button class="movebtn" data-act="startnow">${icon(I.move,20)}<span>Beweeg nu</span></button>`;
+    app.innerHTML=`<nav class="side" aria-label="Hoofdmenu"><div class="mark"><span>${markSvg}</span>Actif Flow</div>${move}${nb("home","Vandaag",I.home)}${nb("lib","Oefeningen",I.lib)}${nb("settings","Instellingen",I.gear)}<div class="foot">${VERSION}</div></nav>
+      <div class="main"><div class="content"><div class="inner ${T.enter?"enter":""}">${page}</div></div>
+      <nav class="tabs" aria-label="Hoofdmenu">${nb("home","Vandaag",I.home)}${move}${nb("lib","Oefeningen",I.lib)}</nav></div>`;
+    if(keep){ const c=app.querySelector(".content"); if(c) c.scrollTop=y; }
+  }
+  T.enter=false;
+  renderLayer(); save();
+}
+
+/* ---------- Pauzesessie ---------- */
+let timer=null;
+function startSession(source,only){
+  T.rem=false; T.sheet=null;
+  const n=S.len===1?2:S.len===2?3:5, dur=S.len===1?30:S.len===2?40:60;
+  const list=only?[only]:previewList().slice(0,n);
+  T.session={list,i:0,dur,left:dur,paused:false,source,skipped:0}; T.screen="exercise"; T.enter=true;
+  track(`Pauze gestart (${source}) · ${list.map(k=>EX[k].name).join(", ")}`);
+  runTimer(); render();
+}
+function runTimer(){
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    const se=T.session; if(!se||T.screen!=="exercise"){ clearInterval(timer); return; }
+    if(se.paused) return;
+    se.left--;
+    if(se.left<=0){ if(se.i<se.list.length-1){ se.i++; se.left=se.dur; T.enter=true; render(); } else finish(true); return; }
+    const C=2*Math.PI*64, p=$(".ring .prog"), b=$(".ring b");
+    if(p) p.setAttribute("stroke-dashoffset",C*(1-se.left/se.dur)); if(b) b.textContent=se.left;
+  },1000);
+}
+function finish(full){
+  clearInterval(timer);
+  const se=T.session, k=dayKey(new Date()), h=S.hist[k]||{p:0,m:0};
+  const mins=se.list.length===1?1:S.len;
+  h.p++; h.m+=mins; S.hist[k]=h;
+  se.list.forEach(x=>{ S.weights[x]=Math.min(2,(S.weights[x]||0)+0.25); });
+  S.lastBreak=Date.now(); S.snoozeUntil=0; if(inPause()) S.pauseUntil=0;
+  T.lastDone=se.list.length===1&&se.source==="bibliotheek"?"los":(se.source==="melding"?"melding":se.source==="herinnering"?"herinnering":"zelf");
+  T.session=null; T.fb=null; T.screen="done"; T.enter=true; preview=null;
+  if(S.pushOn) api("done",{});
+  track(full?"Pauze volledig afgerond":"Pauze afgerond");
+  render();
+}
+
+/* ---------- Klokje: elke 20 seconden kijken of er een pauze aan de beurt is ---------- */
+function tick(){
+  if(S.setup) return;
+  const np=nextPause();
+  if(np&&np.today&&np.due&&!inPause()&&S.remDone!==np.t.getTime()&&["home","lib","settings"].includes(T.screen)){
+    S.remDone=np.t.getTime(); T.rem=true; track("Herinnering getoond in de app");
+    if(T.screen!=="home"){ T.screen="home"; T.enter=true; }
+    render(true); toTop(); return;
+  }
+  if(T.screen==="home"&&!T.sheet&&T.tourStep<0) render(true);
+}
+setInterval(tick,20000);
+
+/* ---------- Interactie ---------- */
+function setInterval_(v){ S.interval=Math.max(30,Math.min(120,v)); }
+function hold(kind){
+  const now=new Date(); let until;
+  if(kind==="day"){ const w=windowOf(now); until=w&&now<w.end?w.end:atMin(now,23*60+59); }
+  else if(kind==="1300") until=atMin(now,13*60);
+  else until=new Date(now.getTime()+Number(kind)*60000);
+  S.pauseUntil=until.getTime(); T.rem=false;
+  const mins=Math.ceil((until-now)/60000);
+  if(S.pushOn) api("snooze",{minutes:mins});
+  track("Pauzes even uit: "+kind); toast(kind==="day"?"Geen pauzes meer vandaag.":"Geen pauzes tot "+hm(until)+".");
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]"); if(!b) return;
+  if(b.dataset.act==="closesheet"&&e.target.closest("[data-stop]")&&b.classList.contains("shade")) return;
+  const [a,v]=b.dataset.act.split(":");
+  switch(a){
+    case "next": S.step++; T.enter=true; break;
+    case "back": S.step--; T.enter=true; break;
+    case "day": { const d=S.prefs.days; d.includes(v)?d.splice(d.indexOf(v),1):d.push(v); syncSettings(); track("Thuiswerkdag "+v); render(true); return; }
+    case "comp": { const c=S.prefs.complaints; c.includes(v)?c.splice(c.indexOf(v),1):c.push(v); preview=null; track("Klacht "+v); render(true); return; }
+    case "install": if(installEvt){ installEvt.prompt(); installEvt.userChoice.then(()=>{ installEvt=null; render(); }); } return;
+    case "pushon": enablePush(); return;
+    case "pushoff": disablePush(); return;
+    case "pushtest": api("test",{}).then(r=>toast(r.ok?"Testmelding verstuurd. Kijk op je vergrendelscherm.":r.error==="even wachten"?"Even wachten voor je opnieuw test.":"Dat lukte niet. Zet meldingen uit en weer aan.")); track("Testmelding"); return;
+    case "finish": S.setup=false; S.lastBreak=Date.now(); T.screen="home"; T.enter=true; syncSettings(); track(`Instellen klaar · ${S.prefs.days.join("/")} ${S.prefs.start}-${S.prefs.end} · ${S.prefs.complaints.join("/")}`); render(); setTimeout(()=>{ if(!S.toured){ T.tourStep=0; track("Rondleiding gestart"); renderLayer(); } },450); return;
+    case "go": T.screen=v; T.sheet=null; T.enter=true; track("Naar "+v); break;
+    case "sheet": T.sheet="pause"; T.rem=false; track("Pauzecontrole geopend"); renderLayer(); return;
+    case "closesheet": T.sheet=null; render(true); return;
+    case "iv": setInterval_(S.interval+Number(v)); syncSettings(); track("Interval "+S.interval); renderLayer(); return;
+    case "len": S.len=+v; preview=null; syncSettings(); track("Duur "+v+" min"); renderLayer(); return;
+    case "hold": hold(v); T.sheet=null; render(true); return;
+    case "resume": S.pauseUntil=0; S.snoozeUntil=0; if(S.pushOn) api("resume",{}); track("Pauzes weer aan"); T.sheet=null; toast("Je pauzes staan weer aan."); render(true); return;
+    case "later": { S.snoozeUntil=Date.now()+15*60000; if(S.pushOn) api("snooze",{minutes:15}); track("Later (15 min)"); toast("Oké, over 15 minuten."); render(true); return; }
+    case "startnow": track("Beweeg nu"); startSession("zelf"); return;
+    case "one": track("Losse oefening "+v); startSession("bibliotheek",v); return;
+    case "filter": T.libFilter=v; render(true); return;
+    case "rem": T.rem=false; if(v==="start"){ startSession("herinnering"); return; } S.snoozeUntil=Date.now()+15*60000; if(S.pushOn) api("snooze",{minutes:15}); track("Herinnering: over 15 min"); toast("Oké, over 15 minuten."); render(true); return;
+    case "expause": T.session.paused=!T.session.paused; break;
+    case "exnext": if(T.session.i<T.session.list.length-1){ T.session.i++; T.session.left=T.session.dur; T.enter=true; } else { finish(false); return; } break;
+    case "exskip": { const se=T.session, k=se.list[se.i]; S.weights[k]=Math.max(-3,(S.weights[k]||0)-1); track("Overgeslagen: "+EX[k].name);
+      const alt=pickExercises(12).find(x=>!se.list.includes(x)); if(alt) se.list[se.i]=alt; se.left=se.dur; T.enter=true; toast("Je krijgt "+EX[k].name+" voortaan minder vaak."); break; }
+    case "exstop": clearInterval(timer); track(`Pauze gestopt bij ${T.session.i+1}/${T.session.list.length}`); T.session=null; T.screen="home"; T.enter=true; break;
+    case "fb": T.fb=v; if(v==="vaak") setInterval_(S.interval+15); if(v==="weinig") setInterval_(S.interval-15); syncSettings(); track("Moment-feedback: "+v+" → "+S.interval+" min"); break;
+    case "backwork": T.screen="home"; T.enter=true; break;
+    case "theme": S.theme=v; break;
+    case "tournext": T.tourStep++; if(T.tourStep>=TOUR.length){ T.tourStep=-1; S.toured=true; track("Rondleiding klaar"); toTop(); } save(); renderLayer(); return;
+    case "tourskip": track("Rondleiding overgeslagen bij "+(T.tourStep+1)); T.tourStep=-1; S.toured=true; toTop(); save(); renderLayer(); return;
+    case "retour": T.screen="home"; T.enter=true; render(); setTimeout(()=>{ T.tourStep=0; renderLayer(); },300); return;
+    case "wipe": if(!T.wipeAsk){ T.wipeAsk=true; setTimeout(()=>{ T.wipeAsk=false; if(T.screen==="settings") render(true); },4000); render(true); return; }
+      T.wipeAsk=false; { try{ localStorage.removeItem(STORE); }catch(e){} if(S.pushOn) api("unsubscribe",{}); S=fresh(); T.screen="setup"; T.enter=true; } break;
+  }
+  render(a==="theme"||a==="expause"||a==="exskip"||a==="fb");
+});
+function toTop(){ const c=$(".content"); if(c) c.scrollTop=0; }
+document.addEventListener("change",e=>{
+  const s=e.target.dataset.sel; if(!s) return;
+  S.prefs[s]=e.target.value; syncSettings(); track("Werkuur "+s+" "+e.target.value); render(true);
+});
+addEventListener("resize",()=>{ if(T.tourStep>=0) renderLayer(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&T.sheet){ T.sheet=null; render(true); } });
+
+render();
+(function(){ const q=new URLSearchParams(location.search), r=q.get("r"); if(r){ history.replaceState(null,"",location.pathname); setTimeout(()=>openFrom(r),300); } })();
+if(!S.setup&&!S.toured) setTimeout(()=>{ T.tourStep=0; renderLayer(); },500);
+setTimeout(tick,1500);
+track("App geopend");
+</script>
+</body>
+</html>
